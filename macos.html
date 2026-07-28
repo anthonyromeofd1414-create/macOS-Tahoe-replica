@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>macOS Tahoe</title>
+<style>
+  :root{
+    --glass-bg: rgba(255,255,255,0.45);
+    --glass-bg-strong: rgba(255,255,255,0.6);
+    --glass-border: rgba(255,255,255,0.55);
+    --text-main:#1c1c1e;
+    --text-dim:#6b6b70;
+    --accent:#0a84ff;
+  }
+  html.dark{
+    --glass-bg: rgba(30,30,34,0.55);
+    --glass-bg-strong: rgba(30,30,34,0.75);
+    --glass-border: rgba(255,255,255,0.14);
+    --text-main:#f2f2f4;
+    --text-dim:#a3a3a8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;width:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;}
+  body{
+    position:relative;
+    background: radial-gradient(circle at 20% 0%, #ff8a5c 0%, transparent 45%),
+                radial-gradient(circle at 85% 15%, #7ee7ff 0%, transparent 50%),
+                linear-gradient(160deg,#3a2d6b 0%, #6d3f8f 30%, #b8548f 55%, #ef8b5f 78%, #ffd27a 100%);
+    background-attachment:fixed;
+    transition: filter .3s ease;
+  }
+  html.dark body{
+    background: radial-gradient(circle at 20% 0%, #4a2f5c 0%, transparent 45%),
+                radial-gradient(circle at 85% 15%, #1d3a5f 0%, transparent 50%),
+                linear-gradient(160deg,#0c0d1f 0%, #201a3a 35%, #351c3a 60%, #451f2b 85%, #2c1420 100%);
+  }
+
+  /* ---------- MENU BAR ---------- */
+  .menubar{
+    height:28px;position:relative;z-index:500;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;font-size:13px;color:var(--text-main);font-weight:500;
+    background:var(--glass-bg);
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    border-bottom:1px solid var(--glass-border);
+  }
+  .menubar-left,.menubar-right{display:flex;align-items:center;gap:16px;}
+  .menubar span{cursor:default;opacity:.92;white-space:nowrap;}
+  .menubar .app-name{font-weight:700;}
+  .apple-menu-wrap{position:relative;}
+  .apple-logo-adaptive{color:var(--text-main);}
+  .menu-item-wrap{position:relative;}
+  .menu-item-wrap>span{cursor:pointer;padding:2px 4px;border-radius:4px;}
+  .menu-item-wrap>span:hover{background:rgba(120,120,130,.15);}
+  .menu-item-wrap .apple-dropdown{left:0;width:200px;}
+  .apple-menu-wrap .glyph-btn{cursor:pointer;display:flex;align-items:center;padding:2px 4px;border-radius:4px;}
+  .apple-menu-wrap .glyph-btn:hover{background:rgba(120,120,130,.2);}
+  .apple-dropdown{
+    position:absolute;top:26px;left:0;width:230px;
+    background:var(--glass-bg-strong);backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
+    border-radius:10px;border:1px solid var(--glass-border);box-shadow:0 15px 40px rgba(0,0,0,.35);
+    padding:6px;display:none;z-index:1000;
+  }
+  .apple-dropdown.show{display:block;}
+  .apple-dropdown .ad-item{padding:6px 12px;font-size:13px;color:var(--text-main);border-radius:6px;cursor:pointer;}
+  .apple-dropdown .ad-item:hover{background:var(--accent);color:#fff;}
+  .apple-dropdown .ad-sep{height:1px;background:var(--glass-border);margin:5px 4px;}
+
+  .about-body{padding:26px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
+  .about-body svg{margin-bottom:4px;}
+  .about-body h2{font-size:19px;}
+  .about-row{font-size:12.5px;color:var(--text-dim);}
+  .about-specs{margin-top:10px;width:100%;display:flex;flex-direction:column;gap:6px;font-size:12.5px;}
+  .about-specs .sp{display:flex;justify-content:space-between;padding:4px 10px;background:rgba(120,120,130,.08);border-radius:6px;}
+  .about-specs .sp b{color:var(--text-main);}
+
+  .desktop{height:calc(100% - 28px);position:relative;}
+
+  .icon{position:absolute;width:76px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:default;}
+  .icon .glyph{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px);box-shadow:inset 0 1px 1px rgba(255,255,255,.5), inset 0 -6px 10px rgba(0,0,0,.15), 0 2px 8px rgba(0,0,0,.2);position:relative;overflow:hidden;}
+  .icon .glyph::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(165deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.1) 35%, rgba(255,255,255,0) 55%);}
+  .icon .label{font-size:11.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65);text-align:center;}
+  .icon:hover .glyph{outline:2px solid rgba(255,255,255,.5);}
+
+  /* ---------- WINDOWS ---------- */
+  .window{
+    position:absolute;width:620px;border-radius:16px;overflow:hidden;
+    box-shadow:0 30px 70px rgba(0,0,0,.45), 0 0 0 1px var(--glass-border);
+    background:var(--glass-bg-strong);
+    backdrop-filter:blur(40px) saturate(190%);
+    -webkit-backdrop-filter:blur(40px) saturate(190%);
+    display:none;
+    transform-origin:center;
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .3s ease;
+  }
+  .window.open{display:flex;flex-direction:column;}
+  .window.opening{animation:winOpen .28s cubic-bezier(.2,.85,.35,1.3);}
+  @keyframes winOpen{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .window.maxed{width:min(94vw,1100px)!important;height:min(88vh,720px)!important;top:34px!important;left:50%!important;transform:translateX(-50%)!important;}
+
+  .titlebar{
+    height:40px;display:flex;align-items:center;padding:0 12px;gap:8px;
+    border-bottom:1px solid var(--glass-border);cursor:grab;flex:none;
+  }
+  .titlebar:active{cursor:grabbing;}
+  .traffic{display:flex;gap:8px;}
+  .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-size:8px;color:rgba(0,0,0,0);cursor:pointer;}
+  .dot.red{background:#ff5f57;} .dot.yellow{background:#febc2e;} .dot.green{background:#28c840;}
+  .traffic:hover .dot{color:rgba(80,20,0,.7);}
+  .titlebar .title{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--text-main);margin-right:60px;}
+  .window-body{flex:1;overflow:auto;color:var(--text-main);}
+
+  /* dock */
+  .dock-wrap{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;z-index:600;pointer-events:none;}
+  .dock{
+    pointer-events:auto;
+    display:flex;align-items:flex-end;gap:8px;padding:8px 10px;
+    background:var(--glass-bg);
+    backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
+    border-radius:22px;border:1px solid var(--glass-border);
+    box-shadow:0 15px 40px rgba(0,0,0,.3);
+  }
+  .dock-item{
+    width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    font-size:26px;cursor:pointer;position:relative;overflow:hidden;
+    transition:transform .12s ease-out;
+    transform-origin:bottom center;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.5), inset 0 -6px 10px rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.25);
+  }
+  .dock-item::before{
+    content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(165deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.12) 35%, rgba(255,255,255,0) 55%);
+  }
+  .dock-item::after{
+    content:'';position:absolute;top:0;left:8%;right:8%;height:45%;border-radius:50%/60%;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 70%);
+  }
+  .dock-item span, .dock-item .dock-dot{position:relative;z-index:2;}
+  .dock-glyph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));}
+  .dock-dot{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--text-main);opacity:.8;}
+  .dock-sep{width:1px;height:36px;background:rgba(120,120,120,.4);align-self:center;margin:0 2px;}
+  .dock-tooltip{
+    position:absolute;bottom:64px;left:50%;transform:translateX(-50%);
+    background:rgba(40,40,44,.85);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px;
+    white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;
+  }
+  .dock-item:hover .dock-tooltip{opacity:1;}
+  @keyframes dockBounce{
+    0%{transform:translateY(0) scale(1);}
+    30%{transform:translateY(-26px) scale(1.05);}
+    50%{transform:translateY(0) scale(1);}
+    65%{transform:translateY(-12px) scale(1.02);}
+    80%{transform:translateY(0) scale(1);}
+    90%{transform:translateY(-4px);}
+    100%{transform:translateY(0) scale(1);}
+  }
+  .dock-item.bouncing{animation:dockBounce .8s cubic-bezier(.28,.84,.42,1);}
+
+  .g-finder{background:linear-gradient(160deg,#7ee0ff 0%,#5ac8fa 30%,#0a84ff 75%,#0a5fd0 100%);}
+  .g-safari{background:radial-gradient(circle at 32% 28%,#8ff0ff,#61e8ff 35%,#1e6fd9 75%,#0a4fa8);border-radius:50%!important;}
+  .g-notes{background:linear-gradient(165deg,#fdeb8f 0%,#f6d959 40%,#e0b420 85%,#c99a10 100%);}
+  .g-calc{background:linear-gradient(160deg,#6a6a6f 0%,#4a4a4e 40%,#1f1f22 90%);}
+  .g-appstore{background:linear-gradient(160deg,#7fe0ff 0%,#3ac8f5 35%,#0a6fd9 80%,#0850ab 100%);}
+  .g-ttt{background:linear-gradient(160deg,#ffc98a 0%,#ff9f5a 40%,#ff6b6b 85%,#e84f4f 100%);}
+  .g-2048{background:linear-gradient(160deg,#ffe4b0 0%,#f0c987 40%,#c99a4e 90%);}
+  .g-snake{background:linear-gradient(160deg,#a6f0ae 0%,#7be08c 40%,#2fa84f 90%);}
+  .g-settings{background:linear-gradient(160deg,#dcdde0 0%,#b0b3b8 45%,#7a7d82 90%);}
+  .g-trash{background:linear-gradient(160deg,#eaeaee 0%,#d9d9de 45%,#a8a8ad 90%);}
+
+  /* Finder */
+  .finder-body{display:flex;height:380px;}
+  .fsidebar{width:170px;background:rgba(120,120,130,.08);padding:14px 8px;border-right:1px solid var(--glass-border);font-size:13px;flex:none;}
+  .fsidebar .sl{font-size:11px;text-transform:uppercase;color:var(--text-dim);margin:10px 6px 4px;font-weight:600;}
+  .fsidebar .fi{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;margin-bottom:1px;cursor:pointer;}
+  .fsidebar .fi:hover,.fsidebar .fi.active{background:rgba(10,132,255,.18);color:var(--accent);}
+  .fmain{flex:1;padding:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-content:start;}
+  .ffile{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:8px;border-radius:8px;}
+  .ffile:hover{background:rgba(10,132,255,.12);}
+  .ffile .fi-icon{font-size:34px;}
+
+  /* Notes */
+  .notes-body{padding:18px;height:380px;}
+  .notes-body textarea{width:100%;height:100%;border:none;background:transparent;resize:none;font-size:15px;line-height:1.5;color:var(--text-main);outline:none;font-family:inherit;}
+
+  /* Calculator */
+  .calc-body{padding:14px;width:280px;}
+  .calc-screen{background:rgba(0,0,0,.25);color:#fff;font-size:38px;text-align:right;padding:16px 14px;border-radius:10px;margin-bottom:10px;min-height:60px;overflow:hidden;font-weight:200;}
+  .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .calc-btn{padding:14px 0;border:none;border-radius:50%;font-size:18px;cursor:pointer;background:rgba(120,120,130,.25);color:var(--text-main);}
+  .calc-btn:active{filter:brightness(1.3);}
+  .calc-btn.op{background:#ff9f0a;color:#fff;}
+  .calc-btn.fn{background:rgba(160,160,170,.5);}
+  .calc-btn.zero{grid-column:span 2;border-radius:24px;text-align:left;padding-left:26px;}
+
+  /* TicTacToe */
+  .ttt-body{padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .ttt-status{font-size:15px;font-weight:600;}
+  .ttt-grid{display:grid;grid-template-columns:repeat(3,80px);grid-template-rows:repeat(3,80px);gap:6px;}
+  .ttt-cell{background:rgba(120,120,130,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;cursor:pointer;}
+  .ttt-cell:hover{background:rgba(10,132,255,.15);}
+  .ttt-btn{padding:8px 18px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:13px;font-weight:600;}
+
+  /* 2048 */
+  .g2048-body{padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;outline:none;}
+  .g2048-top{display:flex;justify-content:space-between;width:340px;align-items:center;}
+  .g2048-score{background:rgba(120,120,130,.2);padding:6px 14px;border-radius:8px;font-weight:700;font-size:13px;}
+  .g2048-board{width:340px;height:340px;background:rgba(120,120,130,.25);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px;}
+  .g2048-tile{border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;transition:all .1s ease;}
+
+  /* Snake */
+  .snake-body{padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px;outline:none;}
+  .snake-canvas{background:rgba(0,0,0,.3);border-radius:8px;}
+  .snake-score{font-size:13px;font-weight:700;}
+
+  /* Settings */
+  /* Settings - macOS list style */
+  .set-shell{display:flex;height:400px;}
+  .set-sidebar{width:180px;background:rgba(120,120,130,.08);border-right:1px solid var(--glass-border);padding:10px 8px;flex:none;}
+  .set-nav-item{padding:8px 10px;border-radius:8px;font-size:13px;margin-bottom:2px;cursor:pointer;color:var(--text-main);}
+  .set-nav-item:hover{background:rgba(120,120,130,.15);}
+  .set-nav-item.active{background:var(--accent);color:#fff;}
+  .set-content{flex:1;padding:20px;overflow:auto;}
+  .set-content h3{font-size:16px;margin-bottom:14px;}
+  .set-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(120,120,130,.1);border-radius:10px;margin-bottom:8px;font-size:13px;}
+  .toggle{width:44px;height:26px;border-radius:14px;background:rgba(120,120,130,.4);position:relative;cursor:pointer;flex:none;}
+  .toggle.on{background:var(--accent);}
+  .toggle::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border-radius:50%;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .toggle.on::after{left:20px;}
+  .wp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .wp-swatch{height:70px;border-radius:10px;cursor:pointer;border:2px solid transparent;}
+  .wp-swatch.active{border-color:var(--accent);}
+
+  /* Lock Screen */
+  #lockScreen{
+    position:fixed;inset:0;z-index:4000;display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    background-size:cover;background-position:center;
+  }
+  #lockScreen.show{display:flex;}
+  #lockScreen::before{content:'';position:absolute;inset:0;backdrop-filter:blur(40px) brightness(.6);-webkit-backdrop-filter:blur(40px) brightness(.6);}
+  .lock-clock{position:relative;color:#fff;font-size:70px;font-weight:200;text-shadow:0 2px 10px rgba(0,0,0,.4);}
+  .lock-date{position:relative;color:#fff;font-size:16px;opacity:.9;margin-top:-14px;}
+  .lock-avatar{position:relative;width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#ff9f5a,#ff5f57);display:flex;align-items:center;justify-content:center;font-size:36px;margin-top:20px;box-shadow:0 8px 20px rgba(0,0,0,.35);}
+  .lock-name{position:relative;color:#fff;font-size:15px;font-weight:600;}
+  .lock-pw-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .lock-pw{
+    width:200px;padding:9px 14px;border-radius:20px;border:none;outline:none;
+    background:rgba(255,255,255,.25);color:#fff;font-size:13px;text-align:center;
+    backdrop-filter:blur(10px);
+  }
+  .lock-pw::placeholder{color:rgba(255,255,255,.75);}
+  .lock-pw.shake{animation:shakePw .35s;}
+  @keyframes shakePw{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+  .lock-hint{position:relative;color:rgba(255,255,255,.7);font-size:11.5px;}
+
+  /* Restart/Shutdown black screen */
+  #powerScreen{
+    position:fixed;inset:0;background:#000;z-index:6000;display:none;
+    align-items:center;justify-content:center;color:#fff;font-size:13px;opacity:.8;cursor:pointer;
+  }
+  #powerScreen.show{display:flex;}
+
+  /* Safari */
+  .safari-topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--glass-border);}
+  .safari-url{flex:1;background:rgba(120,120,130,.15);border-radius:8px;padding:6px 12px;font-size:12.5px;color:var(--text-dim);}
+  .safari-body{padding:24px;height:340px;overflow:auto;}
+  .safari-body h1{font-size:24px;margin-bottom:10px;}
+  .safari-body p{font-size:14px;line-height:1.6;color:var(--text-dim);margin-bottom:10px;}
+
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-thumb{background:rgba(120,120,130,.4);border-radius:6px;}
+
+  /* Boot screen */
+  #bootScreen{
+    position:fixed;inset:0;background:#000;z-index:5000;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+    transition:opacity .7s ease;
+  }
+  #bootScreen.fade{opacity:0;pointer-events:none;}
+  #bootLogo{opacity:0;transition:opacity 1s ease;}
+  #bootScreen.booting #bootLogo{opacity:1;}
+  .boot-progress-track{width:200px;height:4px;border-radius:2px;background:#3a3a3c;overflow:hidden;opacity:0;transition:opacity .6s ease .9s;}
+  #bootScreen.booting .boot-progress-track{opacity:1;}
+  .boot-progress-fill{height:100%;width:0%;background:#e8e8ea;border-radius:2px;transition:width .15s linear;}
+
+  /* App Store */
+  .as-body{padding:20px;display:flex;flex-direction:column;gap:14px;height:400px;overflow:auto;}
+  .as-hero{font-size:22px;font-weight:800;}
+  .as-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .as-card{background:rgba(120,120,130,.1);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center;}
+  .as-icon{width:48px;height:48px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;font-size:23px;position:relative;overflow:hidden;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), inset 0 -5px 8px rgba(0,0,0,.15), 0 2px 6px rgba(0,0,0,.2);}
+  .as-icon::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(165deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.1) 35%, rgba(255,255,255,0) 55%);}
+  .as-info{flex:1;min-width:0;}
+  .as-info .nm{font-size:13px;font-weight:700;}
+  .as-info .cat{font-size:11px;color:var(--text-dim);}
+  .as-get{padding:5px 14px;border-radius:14px;border:none;background:rgba(120,120,130,.25);color:var(--accent);font-weight:700;font-size:12px;cursor:pointer;}
+  .as-get.got{background:rgba(120,120,130,.25);color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<div id="bootScreen">
+  <svg id="bootLogo" width="64" height="64" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#ffffff" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.687 1.636-3.325 1.662-3.41-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.83-3.53c.833-1.01 1.395-2.415 1.24-3.815-1.2.052-2.652.805-3.512 1.816-.771.897-1.446 2.327-1.264 3.696 1.336.104 2.703-.679 3.536-1.697z"/>
+  </svg>
+  <div class="boot-progress-track" id="bootTrack"><div class="boot-progress-fill" id="bootFill"></div></div>
+</div>
+
+<div id="lockScreen">
+  <div class="lock-clock" id="lockClock">9:41</div>
+  <div class="lock-date" id="lockDate">Monday, 27 July</div>
+  <div class="lock-avatar">🧑</div>
+  <div class="lock-name">twin</div>
+  <div class="lock-pw-wrap">
+    <input type="password" class="lock-pw" id="lockPw" placeholder="Enter Password" onkeydown="if(event.key==='Enter')tryUnlock()">
+    <div class="lock-hint" id="lockHint">psst it's mason67</div>
+  </div>
+</div>
+
+<div id="powerScreen" onclick="powerBackOn()">click anywhere to turn back on twin</div>
+
+<div class="menubar">
+  <div class="menubar-left">
+    <div class="apple-menu-wrap">
+      <span class="glyph-btn" onclick="toggleAppleMenu(event)">
+        <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="apple-logo-adaptive">
+          <path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.687 1.636-3.325 1.662-3.41-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.83-3.53c.833-1.01 1.395-2.415 1.24-3.815-1.2.052-2.652.805-3.512 1.816-.771.897-1.446 2.327-1.264 3.696 1.336.104 2.703-.679 3.536-1.697z"/>
+        </svg>
+      </span>
+      <div class="apple-dropdown" id="appleDropdown">
+        <div class="ad-item" onclick="openApp('about');document.getElementById('appleDropdown').classList.remove('show')">About This Mac</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="openApp('settings');document.getElementById('appleDropdown').classList.remove('show')">System Settings...</div>
+        <div class="ad-item">App Store...</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="closeApple();">Recent Items</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="closeApple();lockScreenNow()">Sleep</div>
+        <div class="ad-item" onclick="closeApple();restartMac()">Restart...</div>
+        <div class="ad-item" onclick="closeApple();shutDownMac()">Shut Down...</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="closeApple();lockScreenNow()">Lock Screen</div>
+        <div class="ad-item" onclick="closeApple();lockScreenNow()">Log Out twin...</div>
+      </div>
+    </div>
+    <span class="app-name" id="activeAppName">Finder</span>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'file')">File</span>
+      <div class="apple-dropdown" id="menu-file">
+        <div class="ad-item" onclick="topMenuAction('newwin')">New Finder Window</div>
+        <div class="ad-item" onclick="topMenuAction('closewin')">Close Window</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="topMenuAction('printme')">Print...</div>
+      </div>
+    </div>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'edit')">Edit</span>
+      <div class="apple-dropdown" id="menu-edit">
+        <div class="ad-item" onclick="topMenuAction('undo')">Undo</div>
+        <div class="ad-item" onclick="topMenuAction('copy')">Copy</div>
+        <div class="ad-item" onclick="topMenuAction('paste')">Paste</div>
+        <div class="ad-sep"></div>
+        <div class="ad-item" onclick="topMenuAction('selectall')">Select All</div>
+      </div>
+    </div>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'view')">View</span>
+      <div class="apple-dropdown" id="menu-view">
+        <div class="ad-item" onclick="topMenuAction('darkmode')">Toggle Dark Mode</div>
+        <div class="ad-item" onclick="topMenuAction('magtoggle')">Toggle Dock Magnification</div>
+      </div>
+    </div>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'go')">Go</span>
+      <div class="apple-dropdown" id="menu-go">
+        <div class="ad-item" onclick="topMenuAction('gofinder')">Finder</div>
+        <div class="ad-item" onclick="topMenuAction('goappstore')">App Store</div>
+        <div class="ad-item" onclick="topMenuAction('gosettings')">Settings</div>
+      </div>
+    </div>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'window')">Window</span>
+      <div class="apple-dropdown" id="menu-window">
+        <div class="ad-item" onclick="topMenuAction('minimizefront')">Minimize</div>
+        <div class="ad-item" onclick="topMenuAction('zoomfront')">Zoom</div>
+        <div class="ad-item" onclick="topMenuAction('closefront')">Close</div>
+      </div>
+    </div>
+    <div class="menu-item-wrap"><span onclick="toggleTopMenu(event,'help')">Help</span>
+      <div class="apple-dropdown" id="menu-help">
+        <div class="ad-item" onclick="topMenuAction('helpsearch')">twin's Mac Help</div>
+      </div>
+    </div>
+  </div>
+  <div class="menubar-right">
+    <span>🔋 100%</span><span>📶</span><span>🔍</span>
+    <span id="clock">Mon 27 Jul 9:41 AM</span>
+  </div>
+</div>
+
+<div class="desktop" id="desktop">
+  <div class="icon" style="top:20px;left:24px;" ondblclick="openApp('finder')"><div class="glyph">🖥️</div><div class="label">Macintosh HD</div></div>
+  <div class="icon" style="top:112px;left:24px;" ondblclick="openApp('notes')"><div class="glyph">📁</div><div class="label">Documents</div></div>
+
+  <!-- App Store -->
+  <div class="window" id="win-appstore" style="top:75px;left:200px;width:480px;">
+    <div class="titlebar" onmousedown="startDrag(event,'appstore')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('appstore')"></div>
+        <div class="dot yellow" onclick="minimizeApp('appstore')"></div>
+        <div class="dot green" onclick="toggleMax('appstore')"></div>
+      </div>
+      <div class="title">App Store</div>
+    </div>
+    <div class="window-body">
+      <div class="as-body">
+        <div class="as-hero">Discover twin's picks 🥹</div>
+        <div class="as-grid" id="asGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finder -->
+  <div class="window" id="win-finder" style="top:60px;left:120px;">
+    <div class="titlebar" onmousedown="startDrag(event,'finder')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('finder')"></div>
+        <div class="dot yellow" onclick="minimizeApp('finder')"></div>
+        <div class="dot green" onclick="toggleMax('finder')"></div>
+      </div>
+      <div class="title">Macintosh HD</div>
+    </div>
+    <div class="window-body">
+      <div class="finder-body">
+        <div class="fsidebar">
+          <div class="sl">Favourites</div>
+          <div class="fi active">🏠 twin's Mac</div>
+          <div class="fi">📥 Downloads</div>
+          <div class="fi">🖥️ Desktop</div>
+          <div class="fi">📄 Documents</div>
+          <div class="sl">iCloud</div>
+          <div class="fi">☁️ iCloud Drive</div>
+          <div class="sl">Tags</div>
+          <div class="fi">🔴 Important</div>
+          <div class="fi">🟢 Done</div>
+        </div>
+        <div class="fmain">
+          <div class="ffile" ondblclick="openApp('notes')"><div class="fi-icon">📁</div>Projects</div>
+          <div class="ffile"><div class="fi-icon">📁</div>School</div>
+          <div class="ffile"><div class="fi-icon">🎵</div>Playlist.mp3</div>
+          <div class="ffile"><div class="fi-icon">🖼️</div>vibe.png</div>
+          <div class="ffile" ondblclick="openApp('notes')"><div class="fi-icon">📄</div>notes.txt</div>
+          <div class="ffile"><div class="fi-icon">🎬</div>edit.mov</div>
+          <div class="ffile" ondblclick="openApp('ttt')"><div class="fi-icon">🎮</div>TicTacToe</div>
+          <div class="ffile" ondblclick="openApp('2048')"><div class="fi-icon">🎮</div>2048</div>
+          <div class="ffile" ondblclick="openApp('snake')"><div class="fi-icon">🎮</div>Snake</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safari -->
+  <div class="window" id="win-safari" style="top:70px;left:160px;">
+    <div class="titlebar" onmousedown="startDrag(event,'safari')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('safari')"></div>
+        <div class="dot yellow" onclick="minimizeApp('safari')"></div>
+        <div class="dot green" onclick="toggleMax('safari')"></div>
+      </div>
+      <div class="title">Safari</div>
+    </div>
+    <div class="window-body">
+      <div class="safari-topbar">
+        <span>◀</span><span>▶</span>
+        <div class="safari-url">🔒 twin.internet/home</div>
+      </div>
+      <div class="safari-body">
+        <h1>wsg twin 🥀</h1>
+        <p>this browser just a vibe rn it don't actually load nothing fr, it's a mockup twin no cap.</p>
+        <p>but the dock magnify and genie minimize actually work so go mess with those istg.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="window" id="win-notes" style="top:90px;left:220px;width:420px;">
+    <div class="titlebar" onmousedown="startDrag(event,'notes')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('notes')"></div>
+        <div class="dot yellow" onclick="minimizeApp('notes')"></div>
+        <div class="dot green" onclick="toggleMax('notes')"></div>
+      </div>
+      <div class="title">Notes</div>
+    </div>
+    <div class="window-body">
+      <div class="notes-body"><textarea placeholder="type sum twin...">wsg twin this a real notes app fr, type whatever u want in here 🥹</textarea></div>
+    </div>
+  </div>
+
+  <!-- Calculator -->
+  <div class="window" id="win-calc" style="top:80px;left:280px;width:auto;">
+    <div class="titlebar" onmousedown="startDrag(event,'calc')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('calc')"></div>
+        <div class="dot yellow" onclick="minimizeApp('calc')"></div>
+        <div class="dot green" onclick="toggleMax('calc')"></div>
+      </div>
+      <div class="title">Calculator</div>
+    </div>
+    <div class="window-body">
+      <div class="calc-body">
+        <div class="calc-screen" id="calcScreen">0</div>
+        <div class="calc-grid" id="calcGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TicTacToe -->
+  <div class="window" id="win-ttt" style="top:100px;left:320px;width:auto;">
+    <div class="titlebar" onmousedown="startDrag(event,'ttt')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('ttt')"></div>
+        <div class="dot yellow" onclick="minimizeApp('ttt')"></div>
+        <div class="dot green" onclick="toggleMax('ttt')"></div>
+      </div>
+      <div class="title">TicTacToe</div>
+    </div>
+    <div class="window-body">
+      <div class="ttt-body">
+        <div class="ttt-status" id="tttStatus">X's turn</div>
+        <div class="ttt-grid" id="tttGrid"></div>
+        <button class="ttt-btn" onclick="tttReset()">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2048 -->
+  <div class="window" id="win-2048" style="top:70px;left:360px;width:auto;">
+    <div class="titlebar" onmousedown="startDrag(event,'2048')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('2048')"></div>
+        <div class="dot yellow" onclick="minimizeApp('2048')"></div>
+        <div class="dot green" onclick="toggleMax('2048')"></div>
+      </div>
+      <div class="title">2048</div>
+    </div>
+    <div class="window-body">
+      <div class="g2048-body" id="g2048Body" tabindex="0">
+        <div class="g2048-top"><div style="font-weight:800;font-size:20px;">2048</div><div class="g2048-score" id="g2048Score">Score: 0</div></div>
+        <div class="g2048-board" id="g2048Board"></div>
+        <button class="ttt-btn" onclick="g2048Init()">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snake -->
+  <div class="window" id="win-snake" style="top:90px;left:400px;width:auto;">
+    <div class="titlebar" onmousedown="startDrag(event,'snake')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('snake')"></div>
+        <div class="dot yellow" onclick="minimizeApp('snake')"></div>
+        <div class="dot green" onclick="toggleMax('snake')"></div>
+      </div>
+      <div class="title">Snake</div>
+    </div>
+    <div class="window-body">
+      <div class="snake-body" id="snakeBody" tabindex="0">
+        <div class="snake-score" id="snakeScore">Score: 0</div>
+        <canvas class="snake-canvas" id="snakeCanvas" width="320" height="320"></canvas>
+        <button class="ttt-btn" onclick="snakeInit()">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About This Mac -->
+  <div class="window" id="win-about" style="top:120px;left:480px;width:340px;">
+    <div class="titlebar" onmousedown="startDrag(event,'about')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('about')"></div>
+        <div class="dot yellow" onclick="minimizeApp('about')"></div>
+        <div class="dot green" onclick="toggleMax('about')"></div>
+      </div>
+      <div class="title">About This Mac</div>
+    </div>
+    <div class="window-body">
+      <div class="about-body">
+        <svg width="40" height="40" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="apple-logo-adaptive">
+          <path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.687 1.636-3.325 1.662-3.41-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.83-3.53c.833-1.01 1.395-2.415 1.24-3.815-1.2.052-2.652.805-3.512 1.816-.771.897-1.446 2.327-1.264 3.696 1.336.104 2.703-.679 3.536-1.697z"/>
+        </svg>
+        <h2>twin's Mac</h2>
+        <div class="about-row">macOS Tahoe 26.0</div>
+        <div class="about-specs">
+          <div class="sp"><span>Chip</span><b>Apple T-Twin Max</b></div>
+          <div class="sp"><span>Memory</span><b>36 GB</b></div>
+          <div class="sp"><span>Startup Disk</span><b>Macintosh HD</b></div>
+          <div class="sp"><span>Serial Number</span><b>FRFR2026TWIN</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="window" id="win-settings" style="top:110px;left:440px;width:560px;">
+    <div class="titlebar" onmousedown="startDrag(event,'settings')">
+      <div class="traffic">
+        <div class="dot red" onclick="closeApp('settings')"></div>
+        <div class="dot yellow" onclick="minimizeApp('settings')"></div>
+        <div class="dot green" onclick="toggleMax('settings')"></div>
+      </div>
+      <div class="title">System Settings</div>
+    </div>
+    <div class="window-body">
+      <div class="set-shell">
+        <div class="set-sidebar">
+          <div class="set-nav-item active" data-panel="general" onclick="setPanel('general')">⚙️ General</div>
+          <div class="set-nav-item" data-panel="appearance" onclick="setPanel('appearance')">🌗 Appearance</div>
+          <div class="set-nav-item" data-panel="wallpaper" onclick="setPanel('wallpaper')">🖼️ Wallpaper</div>
+          <div class="set-nav-item" data-panel="dock" onclick="setPanel('dock')">📶 Dock &amp; Menu Bar</div>
+          <div class="set-nav-item" data-panel="lock" onclick="setPanel('lock')">🔒 Lock Screen</div>
+          <div class="set-nav-item" onclick="openApp('about')">💻 About</div>
+        </div>
+        <div class="set-content">
+          <div class="set-panel" id="panel-general">
+            <h3>General</h3>
+            <div class="set-row"><span>Computer Name</span><b>twin's Mac</b></div>
+            <div class="set-row"><span>Software Update</span><b>macOS Tahoe 26.0 ✓ up to date</b></div>
+          </div>
+          <div class="set-panel" id="panel-appearance" style="display:none;">
+            <h3>Appearance</h3>
+            <div class="set-row">
+              <span>Dark Mode</span>
+              <div class="toggle" id="darkToggle" onclick="toggleDark()"></div>
+            </div>
+          </div>
+          <div class="set-panel" id="panel-wallpaper" style="display:none;">
+            <h3>Wallpaper</h3>
+            <div class="wp-grid" id="wpGrid"></div>
+          </div>
+          <div class="set-panel" id="panel-dock" style="display:none;">
+            <h3>Dock &amp; Menu Bar</h3>
+            <div class="set-row">
+              <span>Dock Magnification</span>
+              <div class="toggle on" id="magToggle" onclick="toggleMag()"></div>
+            </div>
+          </div>
+          <div class="set-panel" id="panel-lock" style="display:none;">
+            <h3>Lock Screen</h3>
+            <div class="set-row"><span>Password</span><b>mason67</b></div>
+            <button class="ttt-btn" onclick="lockScreenNow()" style="margin-top:6px;">Lock Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="dock-wrap">
+  <div class="dock" id="dock">
+    <div class="dock-item g-finder" data-app="finder" onclick="dockClick('finder')"><span class="dock-tooltip">Finder</span><span class="dock-glyph">😃</span><div class="dock-dot" style="opacity:0" id="dot-finder"></div></div>
+    <div class="dock-item g-safari" data-app="safari" onclick="dockClick('safari')"><span class="dock-tooltip">Safari</span><span class="dock-glyph">🧭</span><div class="dock-dot" style="opacity:0" id="dot-safari"></div></div>
+    <div class="dock-item g-notes" data-app="notes" onclick="dockClick('notes')"><span class="dock-tooltip">Notes</span><span class="dock-glyph">📝</span><div class="dock-dot" style="opacity:0" id="dot-notes"></div></div>
+    <div class="dock-item g-calc" data-app="calc" onclick="dockClick('calc')"><span class="dock-tooltip">Calculator</span><span class="dock-glyph">🧮</span><div class="dock-dot" style="opacity:0" id="dot-calc"></div></div>
+    <div class="dock-item g-appstore" data-app="appstore" onclick="dockClick('appstore')"><span class="dock-tooltip">App Store</span><span class="dock-glyph">🅰️</span><div class="dock-dot" style="opacity:0" id="dot-appstore"></div></div>
+    <div class="dock-sep"></div>
+    <div class="dock-item g-ttt" data-app="ttt" onclick="dockClick('ttt')"><span class="dock-tooltip">Tic Tac Toe</span><span class="dock-glyph">❌</span><div class="dock-dot" style="opacity:0" id="dot-ttt"></div></div>
+    <div class="dock-item g-2048" data-app="2048" onclick="dockClick('2048')"><span class="dock-tooltip">2048</span><span class="dock-glyph">🔢</span><div class="dock-dot" style="opacity:0" id="dot-2048"></div></div>
+    <div class="dock-item g-snake" data-app="snake" onclick="dockClick('snake')"><span class="dock-tooltip">Snake</span><span class="dock-glyph">🐍</span><div class="dock-dot" style="opacity:0" id="dot-snake"></div></div>
+    <div class="dock-sep"></div>
+    <div class="dock-item g-settings" data-app="settings" onclick="dockClick('settings')"><span class="dock-tooltip">Settings</span><span class="dock-glyph">⚙️</span><div class="dock-dot" style="opacity:0" id="dot-settings"></div></div>
+    <div class="dock-item g-trash" data-app="trash" onclick="dockClick('trash')"><span class="dock-tooltip">Trash</span><span class="dock-glyph">🗑️</span></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- CLOCK ---------------- */
+setAppleLogoColor(true);
+function updateClock(){
+  const d=new Date();
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let h=d.getHours();const ampm=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;
+  const m=d.getMinutes().toString().padStart(2,'0');
+  document.getElementById('clock').textContent=`${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} ${h}:${m} ${ampm}`;
+}
+updateClock();setInterval(updateClock,20000);
+
+/* ---------------- WINDOW MANAGEMENT ---------------- */
+let zTop=100;
+const appNames={finder:'Finder',safari:'Safari',notes:'Notes',calc:'Calculator',ttt:'TicTacToe','2048':'2048',snake:'Snake',settings:'System Settings',about:'About This Mac',appstore:'App Store'};
+const minimized={};
+const openApps={};
+
+function toggleAppleMenu(e){
+  e.stopPropagation();
+  closeAllTopMenus();
+  document.getElementById('appleDropdown').classList.toggle('show');
+}
+function closeAllTopMenus(){
+  document.querySelectorAll('.menu-item-wrap .apple-dropdown').forEach(d=>d.classList.remove('show'));
+}
+function toggleTopMenu(e,name){
+  e.stopPropagation();
+  const dd=document.getElementById('menu-'+name);
+  const wasOpen=dd.classList.contains('show');
+  document.getElementById('appleDropdown').classList.remove('show');
+  closeAllTopMenus();
+  if(!wasOpen) dd.classList.add('show');
+}
+let frontApp='finder';
+function topMenuAction(action){
+  closeAllTopMenus();
+  switch(action){
+    case 'newwin': openApp('finder'); break;
+    case 'closewin':
+    case 'closefront': closeApp(frontApp); break;
+    case 'printme': break;
+    case 'undo': case 'copy': case 'paste': case 'selectall': break;
+    case 'darkmode': toggleDark(); break;
+    case 'magtoggle': toggleMag(); break;
+    case 'gofinder': openApp('finder'); break;
+    case 'goappstore': openApp('appstore'); break;
+    case 'gosettings': openApp('settings'); break;
+    case 'minimizefront': minimizeApp(frontApp); break;
+    case 'zoomfront': toggleMax(frontApp); break;
+    case 'helpsearch': break;
+  }
+}
+document.addEventListener('click',(e)=>{
+  const dd=document.getElementById('appleDropdown');
+  if(dd.classList.contains('show') && !dd.contains(e.target)) dd.classList.remove('show');
+  closeAllTopMenus();
+});
+
+function bringFront(app){
+  const w=document.getElementById('win-'+app);
+  zTop++; w.style.zIndex=zTop;
+  document.getElementById('activeAppName').textContent=appNames[app]||'Finder';
+  frontApp=app;
+}
+
+function openApp(app){
+  if(app==='trash')return;
+  const w=document.getElementById('win-'+app);
+  const dockIcon=document.querySelector(`.dock-item[data-app="${app}"]`);
+  if(dockIcon){
+    dockIcon.classList.remove('bouncing');
+    void dockIcon.offsetWidth;
+    dockIcon.classList.add('bouncing');
+    setTimeout(()=>dockIcon.classList.remove('bouncing'),800);
+  }
+  if(minimized[app]){ restoreFromDock(app); return; }
+  if(!openApps[app]){
+    w.classList.add('open');
+    w.classList.add('opening');
+    setTimeout(()=>w.classList.remove('opening'),300);
+    openApps[app]=true;
+    document.getElementById('dot-'+app).style.opacity=1;
+    if(app==='calc'&&!calcBuilt) buildCalc();
+    if(app==='ttt'&&!tttBuilt) tttReset();
+    if(app==='2048'&&!g2048Built){g2048Built=true;g2048Init();}
+    if(app==='snake'&&!snakeBuilt){snakeBuilt=true;snakeInit();}
+    if(app==='appstore'&&!asBuilt) buildAppStore();
+  }
+  bringFront(app);
+}
+function dockClick(app){ openApp(app); }
+
+function closeApp(app){
+  const w=document.getElementById('win-'+app);
+  w.classList.remove('open');
+  openApps[app]=false;
+  minimized[app]=false;
+  document.getElementById('dot-'+app).style.opacity=0;
+}
+
+function minimizeApp(app){
+  const w=document.getElementById('win-'+app);
+  const dockIcon=document.querySelector(`.dock-item[data-app="${app}"]`);
+  const wr=w.getBoundingClientRect();
+  const dr=dockIcon.getBoundingClientRect();
+  const dx=(dr.left+dr.width/2)-(wr.left+wr.width/2);
+  const dy=(dr.top+dr.height/2)-(wr.top+wr.height/2);
+  w.style.transformOrigin='bottom center';
+  w.style.transform=`translate(${dx}px, ${dy}px) scale(0.05, 0.05)`;
+  w.style.opacity='0.3';
+  setTimeout(()=>{
+    w.classList.remove('open');
+    w.style.transform='';
+    w.style.opacity='';
+    minimized[app]=true;
+  },340);
+}
+
+function restoreFromDock(app){
+  const w=document.getElementById('win-'+app);
+  const dockIcon=document.querySelector(`.dock-item[data-app="${app}"]`);
+  const dr=dockIcon.getBoundingClientRect();
+  w.classList.add('open');
+  const wr=w.getBoundingClientRect();
+  const dx=(dr.left+dr.width/2)-(wr.left+wr.width/2);
+  const dy=(dr.top+dr.height/2)-(wr.top+wr.height/2);
+  w.style.transition='none';
+  w.style.transform=`translate(${dx}px, ${dy}px) scale(0.05,0.05)`;
+  w.style.opacity='0.3';
+  requestAnimationFrame(()=>{
+    w.style.transition='transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .3s ease';
+    w.style.transform='translate(0,0) scale(1,1)';
+    w.style.opacity='1';
+  });
+  minimized[app]=false;
+  bringFront(app);
+}
+
+function toggleMax(app){
+  document.getElementById('win-'+app).classList.toggle('maxed');
+  bringFront(app);
+}
+
+/* dragging */
+let dragState=null;
+function startDrag(e,app){
+  bringFront(app);
+  const w=document.getElementById('win-'+app);
+  if(w.classList.contains('maxed'))return;
+  const rect=w.getBoundingClientRect();
+  dragState={app,offX:e.clientX-rect.left,offY:e.clientY-rect.top,w};
+  document.addEventListener('mousemove',onDrag);
+  document.addEventListener('mouseup',stopDrag);
+}
+function onDrag(e){
+  if(!dragState)return;
+  const {w,offX,offY}=dragState;
+  w.style.left=(e.clientX-offX)+'px';
+  w.style.top=Math.max(0,e.clientY-offY)+'px';
+}
+function stopDrag(){
+  dragState=null;
+  document.removeEventListener('mousemove',onDrag);
+  document.removeEventListener('mouseup',stopDrag);
+}
+
+/* any click inside a window brings it to front + updates frontApp */
+document.addEventListener('mousedown',(e)=>{
+  const w=e.target.closest('.window');
+  if(w){
+    const app=w.id.replace('win-','');
+    if(app!==frontApp || parseInt(w.style.zIndex||0)<zTop) bringFront(app);
+  }
+});
+
+/* click desktop -> Finder becomes active app label */
+document.getElementById('desktop').addEventListener('mousedown',(e)=>{
+  if(e.target.id==='desktop') document.getElementById('activeAppName').textContent='Finder';
+});
+
+/* ---------------- DOCK MAGNIFICATION ---------------- */
+let magEnabled=true;
+const dock=document.getElementById('dock');
+dock.style.transition='padding .15s ease';
+dock.addEventListener('mousemove',(e)=>{
+  if(!magEnabled)return;
+  const items=dock.querySelectorAll('.dock-item');
+  const sigma=42, maxScale=1.8;
+  items.forEach(it=>{
+    const r=it.getBoundingClientRect();
+    const center=r.left+r.width/2;
+    const dist=e.clientX-center;
+    const scale=1+(maxScale-1)*Math.exp(-(dist*dist)/(2*sigma*sigma));
+    const lift=(scale-1)*14;
+    it.style.transition='transform .06s linear';
+    it.style.transform=`translateY(${-lift}px) scale(${scale})`;
+    const spread=(scale-1)*10;
+    it.style.marginLeft=spread+'px';
+    it.style.marginRight=spread+'px';
+  });
+});
+dock.addEventListener('mouseleave',()=>{
+  dock.querySelectorAll('.dock-item').forEach(it=>{
+    it.style.transition='transform .25s cubic-bezier(.34,1.4,.64,1), margin .25s ease';
+    it.style.transform='translateY(0) scale(1)';
+    it.style.marginLeft='0';it.style.marginRight='0';
+  });
+});
+function toggleMag(){
+  magEnabled=!magEnabled;
+  document.getElementById('magToggle').classList.toggle('on',magEnabled);
+  if(!magEnabled) dock.querySelectorAll('.dock-item').forEach(it=>{it.style.transform='scale(1)';it.style.marginLeft='0';it.style.marginRight='0';});
+}
+
+
+/* ---------------- DARK MODE ---------------- */
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  document.getElementById('darkToggle').classList.toggle('on');
+}
+
+/* ---------------- SETTINGS PANELS ---------------- */
+function setPanel(name){
+  document.querySelectorAll('.set-nav-item[data-panel]').forEach(el=>el.classList.toggle('active',el.dataset.panel===name));
+  document.querySelectorAll('.set-panel').forEach(el=>el.style.display='none');
+  document.getElementById('panel-'+name).style.display='block';
+  if(name==='wallpaper' && !wpBuilt) buildWallpapers();
+}
+
+/* ---------------- WALLPAPERS ---------------- */
+let wpBuilt=false;
+const wallpapers=[
+  {bg:'radial-gradient(circle at 20% 0%, #ff8a5c 0%, transparent 45%), radial-gradient(circle at 85% 15%, #7ee7ff 0%, transparent 50%), linear-gradient(160deg,#3a2d6b 0%, #6d3f8f 30%, #b8548f 55%, #ef8b5f 78%, #ffd27a 100%)', dark:true},
+  {bg:'linear-gradient(160deg,#0f2027 0%, #203a43 50%, #2c5364 100%)', dark:true},
+  {bg:'linear-gradient(160deg,#f857a6 0%, #ff5858 100%)', dark:false},
+  {bg:'linear-gradient(160deg,#43cea2 0%, #185a9d 100%)', dark:true},
+  {bg:'linear-gradient(160deg,#ffafbd 0%, #ffc3a0 100%)', dark:false},
+  {bg:'linear-gradient(160deg,#232526 0%, #414345 100%)', dark:true},
+  {bg:'linear-gradient(160deg,#4776e6 0%, #8e54e9 100%)', dark:true},
+  {bg:'radial-gradient(circle at 30% 20%, #ffd27a 0%, transparent 40%), linear-gradient(160deg,#ff6a00 0%, #ee0979 100%)', dark:false},
+  {bg:'linear-gradient(160deg,#0ba360 0%, #3cba92 100%)', dark:false}
+];
+function setAppleLogoColor(isDark){
+  document.querySelectorAll('.apple-logo-adaptive').forEach(el=>{ el.style.color=isDark?'#ffffff':'#000000'; });
+}
+function buildWallpapers(){
+  wpBuilt=true;
+  const grid=document.getElementById('wpGrid');
+  wallpapers.forEach((w,i)=>{
+    const sw=document.createElement('div');
+    sw.className='wp-swatch'+(i===0?' active':'');
+    sw.style.background=w.bg;
+    sw.onclick=()=>{
+      document.body.style.background=w.bg;
+      document.body.style.backgroundAttachment='fixed';
+      grid.querySelectorAll('.wp-swatch').forEach(s=>s.classList.remove('active'));
+      sw.classList.add('active');
+      setAppleLogoColor(w.dark);
+    };
+    grid.appendChild(sw);
+  });
+  setAppleLogoColor(wallpapers[0].dark);
+}
+
+/* ---------------- APPLE MENU / POWER ACTIONS ---------------- */
+function closeApple(){ document.getElementById('appleDropdown').classList.remove('show'); }
+
+function updateLockClock(){
+  const d=new Date();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let h=d.getHours();const ampm=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;
+  const m=d.getMinutes().toString().padStart(2,'0');
+  document.getElementById('lockClock').textContent=`${h}:${m} ${ampm}`;
+  document.getElementById('lockDate').textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+}
+function lockScreenNow(){
+  updateLockClock();
+  document.getElementById('lockScreen').classList.add('show');
+  document.getElementById('lockPw').value='';
+  setTimeout(()=>document.getElementById('lockPw').focus(),200);
+}
+function tryUnlock(){
+  const pw=document.getElementById('lockPw');
+  if(pw.value==='mason67'){
+    document.getElementById('lockScreen').classList.remove('show');
+  } else {
+    pw.classList.remove('shake'); void pw.offsetWidth; pw.classList.add('shake');
+    document.getElementById('lockHint').textContent='nah that ain\'t it twin, try again';
+  }
+}
+document.getElementById('lockScreen') && document.getElementById('lockScreen').addEventListener('click',(e)=>{ if(e.target.id==='lockScreen') tryUnlock(); });
+
+function closeAllWindows(){
+  Object.keys(appNames).forEach(app=>{
+    const w=document.getElementById('win-'+app);
+    if(w){ w.classList.remove('open'); openApps[app]=false; minimized[app]=false; }
+    const dt=document.getElementById('dot-'+app); if(dt) dt.style.opacity=0;
+  });
+}
+function restartMac(){
+  closeAllWindows();
+  const boot=document.getElementById('bootScreen');
+  boot.classList.remove('fade');
+  boot.style.display='flex';
+  document.getElementById('bootFill').style.width='0%';
+  bootStarted=true;
+  runBoot();
+}
+function shutDownMac(){
+  closeAllWindows();
+  document.getElementById('powerScreen').classList.add('show');
+}
+function powerBackOn(){
+  document.getElementById('powerScreen').classList.remove('show');
+  const boot=document.getElementById('bootScreen');
+  boot.classList.remove('fade');
+  boot.style.display='flex';
+  document.getElementById('bootFill').style.width='0%';
+  bootStarted=true;
+  runBoot();
+}
+
+/* ---------------- CALCULATOR ---------------- */
+let calcBuilt=false, calcCur='0', calcPrev=null, calcOp=null, calcReset=false;
+function buildCalc(){
+  calcBuilt=true;
+  const keys=[['AC','fn'],['+/-','fn'],['%','fn'],['÷','op'],
+    ['7',''],['8',''],['9',''],['×','op'],
+    ['4',''],['5',''],['6',''],['−','op'],
+    ['1',''],['2',''],['3',''],['+','op'],
+    ['0','zero'],['.',''],['=','op']];
+  const grid=document.getElementById('calcGrid');
+  keys.forEach(([label,cls])=>{
+    const b=document.createElement('button');
+    b.className='calc-btn '+cls;
+    b.textContent=label;
+    b.onclick=()=>calcPress(label);
+    grid.appendChild(b);
+  });
+}
+function calcPress(k){
+  const screen=document.getElementById('calcScreen');
+  if(!isNaN(k)||k==='.'){
+    if(calcReset||calcCur==='0'){ calcCur=(k==='.'?'0.':k); calcReset=false; }
+    else { if(k==='.'&&calcCur.includes('.'))return; calcCur+=k; }
+  } else if(k==='AC'){ calcCur='0';calcPrev=null;calcOp=null; }
+  else if(k==='+/-'){ calcCur=(parseFloat(calcCur)*-1).toString(); }
+  else if(k==='%'){ calcCur=(parseFloat(calcCur)/100).toString(); }
+  else if(['÷','×','−','+'].includes(k)){
+    if(calcOp && !calcReset){ calcCur=calcCompute().toString(); }
+    calcPrev=parseFloat(calcCur); calcOp=k; calcReset=true;
+  } else if(k==='='){
+    if(calcOp){ calcCur=calcCompute().toString(); calcOp=null; calcPrev=null; calcReset=true; }
+  }
+  screen.textContent=calcCur.length>10?parseFloat(calcCur).toExponential(4):calcCur;
+}
+function calcCompute(){
+  const a=calcPrev, b=parseFloat(calcCur);
+  if(calcOp==='÷') return b===0?'Error':a/b;
+  if(calcOp==='×') return a*b;
+  if(calcOp==='−') return a-b;
+  if(calcOp==='+') return a+b;
+  return b;
+}
+
+/* ---------------- TIC TAC TOE ---------------- */
+let tttBuilt=false, tttBoard, tttTurn;
+function tttReset(){
+  tttBuilt=true;
+  tttBoard=Array(9).fill('');
+  tttTurn='X';
+  document.getElementById('tttStatus').textContent="X's turn";
+  const grid=document.getElementById('tttGrid');
+  grid.innerHTML='';
+  for(let i=0;i<9;i++){
+    const c=document.createElement('div');
+    c.className='ttt-cell';
+    c.onclick=()=>tttMove(i,c);
+    grid.appendChild(c);
+  }
+}
+function tttMove(i,cell){
+  if(tttBoard[i]||tttWinner(tttBoard))return;
+  tttBoard[i]=tttTurn;
+  cell.textContent=tttTurn;
+  cell.style.color=tttTurn==='X'?'#ff6b6b':'#0a84ff';
+  const w=tttWinner(tttBoard);
+  if(w){ document.getElementById('tttStatus').textContent=w+' wins! 🎉'; return; }
+  if(tttBoard.every(c=>c)){ document.getElementById('tttStatus').textContent="It's a draw fr"; return; }
+  tttTurn=tttTurn==='X'?'O':'X';
+  document.getElementById('tttStatus').textContent=tttTurn+"'s turn";
+}
+function tttWinner(b){
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const [a,c,d] of lines){ if(b[a]&&b[a]===b[c]&&b[a]===b[d]) return b[a]; }
+  return null;
+}
+
+/* ---------------- 2048 ---------------- */
+let g2048Built=false, g2048Grid, g2048Score;
+function g2048Init(){
+  g2048Grid=Array(16).fill(0);
+  g2048Score=0;
+  g2048AddTile();g2048AddTile();
+  g2048Render();
+}
+function g2048AddTile(){
+  const empties=[];
+  g2048Grid.forEach((v,i)=>{if(v===0)empties.push(i);});
+  if(!empties.length)return;
+  const idx=empties[Math.floor(Math.random()*empties.length)];
+  g2048Grid[idx]=Math.random()<0.9?2:4;
+}
+const tileColors={0:'rgba(120,120,130,.15)',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
+function g2048Render(){
+  const board=document.getElementById('g2048Board');
+  board.innerHTML='';
+  g2048Grid.forEach(v=>{
+    const t=document.createElement('div');
+    t.className='g2048-tile';
+    t.textContent=v||'';
+    t.style.background=tileColors[v]||'#3c3a32';
+    t.style.color=v<=4?'#5c5346':'#fff';
+    board.appendChild(t);
+  });
+  document.getElementById('g2048Score').textContent='Score: '+g2048Score;
+}
+function g2048Move(dir){
+  let moved=false;
+  const g=g2048Grid;
+  function idx(r,c){return r*4+c;}
+  function getLine(i,rev){
+    let line=[];
+    for(let j=0;j<4;j++){
+      let r,c;
+      if(dir==='left'||dir==='right'){ r=i;c=rev?3-j:j; }
+      else { c=i;r=rev?3-j:j; }
+      line.push(g[idx(r,c)]);
+    }
+    return line;
+  }
+  function setLine(i,rev,line){
+    for(let j=0;j<4;j++){
+      let r,c;
+      if(dir==='left'||dir==='right'){ r=i;c=rev?3-j:j; }
+      else { c=i;r=rev?3-j:j; }
+      g[idx(r,c)]=line[j];
+    }
+  }
+  const rev = (dir==='right'||dir==='down');
+  for(let i=0;i<4;i++){
+    let line=getLine(i,rev).filter(v=>v);
+    for(let j=0;j<line.length-1;j++){
+      if(line[j]===line[j+1]){ line[j]*=2; g2048Score+=line[j]; line.splice(j+1,1); }
+    }
+    while(line.length<4) line.push(0);
+    const before=getLine(i,rev);
+    if(JSON.stringify(before)!==JSON.stringify(line)) moved=true;
+    setLine(i,rev,line);
+  }
+  if(moved){ g2048AddTile(); g2048Render(); }
+}
+document.getElementById('g2048Body').addEventListener('keydown',(e)=>{
+  if(e.key==='ArrowLeft'){g2048Move('left');e.preventDefault();}
+  if(e.key==='ArrowRight'){g2048Move('right');e.preventDefault();}
+  if(e.key==='ArrowUp'){g2048Move('up');e.preventDefault();}
+  if(e.key==='ArrowDown'){g2048Move('down');e.preventDefault();}
+});
+
+/* ---------------- SNAKE ---------------- */
+let snakeBuilt=false, snakeInterval, snakeDir, snakeBody, snakeFood, snakeAlive, snakeSc;
+const SNAKE_SIZE=16, SNAKE_CELLS=20;
+function snakeInit(){
+  clearInterval(snakeInterval);
+  snakeBody=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  snakeDir={x:1,y:0};
+  snakeAlive=true; snakeSc=0;
+  snakeFood=snakeRandFood();
+  document.getElementById('snakeScore').textContent='Score: 0';
+  snakeInterval=setInterval(snakeTick,110);
+  snakeDraw();
+}
+function snakeRandFood(){
+  return {x:Math.floor(Math.random()*SNAKE_CELLS),y:Math.floor(Math.random()*SNAKE_CELLS)};
+}
+function snakeTick(){
+  if(!snakeAlive)return;
+  const head={x:snakeBody[0].x+snakeDir.x,y:snakeBody[0].y+snakeDir.y};
+  if(head.x<0||head.y<0||head.x>=SNAKE_CELLS||head.y>=SNAKE_CELLS||snakeBody.some(s=>s.x===head.x&&s.y===head.y)){
+    snakeAlive=false; clearInterval(snakeInterval); snakeDraw(); return;
+  }
+  snakeBody.unshift(head);
+  if(head.x===snakeFood.x&&head.y===snakeFood.y){
+    snakeSc++; document.getElementById('snakeScore').textContent='Score: '+snakeSc;
+    snakeFood=snakeRandFood();
+  } else { snakeBody.pop(); }
+  snakeDraw();
+}
+function snakeDraw(){
+  const cv=document.getElementById('snakeCanvas'); const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#ff5f57';
+  ctx.fillRect(snakeFood.x*SNAKE_SIZE,snakeFood.y*SNAKE_SIZE,SNAKE_SIZE-2,SNAKE_SIZE-2);
+  snakeBody.forEach((s,i)=>{
+    ctx.fillStyle=i===0?'#28c840':'#3fdc63';
+    ctx.fillRect(s.x*SNAKE_SIZE,s.y*SNAKE_SIZE,SNAKE_SIZE-2,SNAKE_SIZE-2);
+  });
+  if(!snakeAlive){
+    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#fff'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('game over twin 💔',cv.width/2,cv.height/2);
+  }
+}
+document.getElementById('snakeBody').addEventListener('keydown',(e)=>{
+  const map={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
+  const nd=map[e.key];
+  if(nd){ e.preventDefault();
+    if(nd.x===-snakeDir.x&&nd.y===-snakeDir.y)return;
+    snakeDir=nd;
+  }
+});
+
+/* ---------------- APP STORE ---------------- */
+let asBuilt=false;
+const asApps=[
+  {n:'Snake',c:'Games',i:'🐍',bg:'linear-gradient(160deg,#a6f0ae 0%,#7be08c 40%,#2fa84f 90%)'},
+  {n:'2048',c:'Games',i:'🔢',bg:'linear-gradient(160deg,#ffe4b0 0%,#f0c987 40%,#c99a4e 90%)'},
+  {n:'TicTacToe',c:'Games',i:'❌',bg:'linear-gradient(160deg,#ffc98a 0%,#ff9f5a 40%,#ff6b6b 85%,#e84f4f 100%)'},
+  {n:'Notes',c:'Productivity',i:'📝',bg:'linear-gradient(165deg,#fdeb8f 0%,#f6d959 40%,#e0b420 85%,#c99a10 100%)'},
+  {n:'Calculator',c:'Utilities',i:'🧮',bg:'linear-gradient(160deg,#6a6a6f 0%,#4a4a4e 40%,#1f1f22 90%)'},
+  {n:'Safari',c:'Utilities',i:'🧭',bg:'radial-gradient(circle at 32% 28%,#8ff0ff,#61e8ff 35%,#1e6fd9 75%,#0a4fa8)'},
+];
+function buildAppStore(){
+  asBuilt=true;
+  const grid=document.getElementById('asGrid');
+  asApps.forEach(a=>{
+    const card=document.createElement('div');
+    card.className='as-card';
+    card.innerHTML=`<div class="as-icon" style="background:${a.bg}">${a.i}</div>
+      <div class="as-info"><div class="nm">${a.n}</div><div class="cat">${a.c}</div></div>
+      <button class="as-get">GET</button>`;
+    const btn=card.querySelector('.as-get');
+    btn.onclick=()=>{
+      if(btn.textContent==='GET'){ btn.textContent='INSTALLING'; setTimeout(()=>{btn.textContent='OPEN';btn.classList.add('got');},900); }
+      else if(btn.textContent==='OPEN'){ openApp(a.n.toLowerCase().replace(/\s/g,'')==='tictactoe'?'ttt':a.n.toLowerCase()); }
+    };
+    grid.appendChild(card);
+  });
+}
+
+/* ---------------- BOOT SEQUENCE ---------------- */
+function playBootChime(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const now=ctx.currentTime;
+    const notes=[{f:349.23,t:0},{f:523.25,t:0}];
+    notes.forEach(n=>{
+      const osc=ctx.createOscillator();
+      const gain=ctx.createGain();
+      osc.type='sine';
+      osc.frequency.value=n.f;
+      gain.gain.setValueAtTime(0,now+n.t);
+      gain.gain.linearRampToValueAtTime(0.18,now+n.t+0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+n.t+2.2);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now+n.t);
+      osc.stop(now+n.t+2.3);
+    });
+  }catch(e){ /* audio blocked twin, it's fine */ }
+}
+function runBoot(){
+  playBootChime();
+  const fill=document.getElementById('bootFill');
+  const boot=document.getElementById('bootScreen');
+  fill.style.width='0%';
+  boot.classList.remove('booting');
+  void boot.offsetWidth; /* force reflow so the transition retriggers every boot */
+  boot.classList.add('booting');
+  setTimeout(()=>{
+    let pct=0;
+    const iv=setInterval(()=>{
+      pct+=Math.random()*9+3;
+      if(pct>=100){ pct=100; clearInterval(iv); }
+      fill.style.width=pct+'%';
+    },140);
+  },1000);
+  setTimeout(()=>{
+    boot.classList.add('fade');
+    ['finder','safari','notes','calc','appstore','ttt','2048','snake','settings'].forEach((app,i)=>{
+      setTimeout(()=>openApp(app), i*120);
+    });
+  },3200);
+}
+document.getElementById('bootScreen').addEventListener('click',()=>{ if(!bootStarted){bootStarted=true;runBoot();} },{once:true});
+let bootStarted=false;
+window.addEventListener('load',()=>{
+  bootStarted=true;
+  runBoot();
+});
+
+/* focus game containers when opened for keyboard control */
+['2048','snake'].forEach(app=>{
+  const el=document.getElementById('win-'+app);
+  el.addEventListener('click',()=>{
+    const inner=document.getElementById(app==='2048'?'g2048Body':'snakeBody');
+    inner.focus();
+  });
+});
+</script>
+</body>
+</html>
